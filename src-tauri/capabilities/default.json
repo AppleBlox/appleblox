@@ -4,6 +4,11 @@
 	"description": "Default AppleBlox capabilities",
 	"windows": ["main"],
 	"permissions": [
-		"core:default"
+		"core:default",
+		"clipboard-manager:allow-read-text",
+		"clipboard-manager:allow-write-text",
+		"dialog:allow-message",
+		"dialog:allow-open",
+		"notification:default"
 	]
 }

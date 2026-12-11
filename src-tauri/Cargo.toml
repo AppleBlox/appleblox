@@ -20,6 +20,12 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
+notify = "8"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+sysinfo = "0.33"
+percent-encoding = "2"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

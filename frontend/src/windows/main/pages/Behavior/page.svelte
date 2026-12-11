@@ -30,7 +30,7 @@
 					toast.error('Could not find Roblox installation');
 					break;
 				}
-				os.spawnProcess(`${path.join(rbxPath, 'Contents/MacOS/RobloxPlayer')}; exit`);
+				os.spawnProcess(path.join(rbxPath, 'Contents/MacOS/RobloxPlayer'));
 				break;
 			case 'close_roblox_btn':
 				closeRobloxPopup = true;
