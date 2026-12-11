@@ -52,9 +52,19 @@ Availability can depend on the Roblox client version and the integration involve
 
 The `rust-migration` branch ports desktop functionality to **Rust + Tauri 2** while keeping the existing **Svelte + Vite** interface. A transitional compatibility layer lets existing frontend modules call native Rust commands while the migration proceeds.
 
-The Rust bridge currently provides process execution and lifecycle events, filesystem operations and watchers, operating-system information, system paths, dialogs, clipboard and notifications. It also provides a loopback-only asset server for frontend previews and bootstrapper assets.
+### Changes in this fork
 
-The migration is not complete. Important remaining work includes:
+- **Tauri desktop shell:** adds a Rust application shell and Tauri configuration alongside the existing NeutralinoJS app.
+- **Native process bridge:** runs commands with executable arguments kept separate, supports managed process start/update/termination, and forwards process output and exit events to the frontend.
+- **Rust filesystem APIs:** adds text and binary file operations, ranged reads, directory enumeration, copying, removal, file metadata, and filesystem watchers.
+- **Platform APIs:** exposes operating-system details, environment values, common system paths, and app metadata through Rust commands.
+- **Tauri integrations:** connects native dialogs, clipboard access, and notifications to the Svelte frontend.
+- **Local asset mounts:** serves explicitly mounted preview/bootstrapper files over a loopback-only HTTP server, with path traversal checks and restricted CORS origins.
+- **Compatibility updates:** routes existing Neutralino-style frontend calls through the Tauri bridge and updates command execution to pass arguments without shell parsing where possible.
+
+These are migration changes, not a claim that every AppleBlox feature has been ported. The existing Roblox UI and integrations are still shared with the legacy launcher.
+
+### Not migrated yet
 
 - Tauri deep-link and URL protocol handling for Roblox launches.
 - The bootstrapper and multi-window workflow.
