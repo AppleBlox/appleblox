@@ -4,6 +4,9 @@
 	"description": "Lightweight and fast Roblox launcher for MacOS",
 	"scripts": {
 		"vite:dev": "vite",
+		"vite:build": "vite build",
+		"tauri:dev": "tauri dev",
+		"tauri:build": "tauri build",
 		"dev": "bun run scripts/package/dev.ts",
 		"build": "bun run scripts/build/ts/parallel-build.ts",
 		"build:sequential": "bun run scripts/build/ts/index.ts",
@@ -40,6 +43,8 @@
 	"author": "OrigamingWasTaken",
 	"license": "GPL-3.0-only",
 	"devDependencies": {
+		"@tauri-apps/api": "^2.9.0",
+		"@tauri-apps/cli": "^2.9.0",
 		"@neutralinojs/lib": "^6.2.0",
 		"@neutralinojs/neu": "^11.6.0",
 		"@sveltejs/vite-plugin-svelte": "^3",

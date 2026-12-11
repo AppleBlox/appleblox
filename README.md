@@ -30,11 +30,13 @@ Setting up the AppleBlox development environment:
 
 Development commands:
 
-- `bun run --bun dev`: Start the development environment
-- `bun run --bun build`: Package the application
-- `bun run --bun release`: Build and create a PKG installer
+- `bun run tauri:dev`: Run the Tauri desktop app with the Vite development server
+- `bun run tauri:build`: Build the Tauri desktop app
+- `bun run vite:build`: Build the frontend
+- `bun run dev`: Start the legacy Neutralino development environment
+- `bun run build`: Build the legacy Neutralino application packages
 
-AppleBlox is built using [Svelte](https://svelte.dev) for the frontend and [NeutralinoJS](https://neutralino.js.org) for the backend. NeutralinoJS is a lightweight C++ alternative to Electron or NW.JS, suitable for single-platform applications. More information is available at [neutralino.js.org/docs](https://neutralino.js.org/docs).
+AppleBlox uses [Svelte](https://svelte.dev) for its frontend and is being migrated from [NeutralinoJS](https://neutralino.js.org) to a [Tauri 2](https://tauri.app) Rust backend. The Rust shell and an initial compatibility bridge are in place, but the migration is incomplete; some Neutralino APIs and integrations still need native Rust implementations. The legacy Neutralino development and packaging commands remain available during the transition.
 
 ## Pre-compiled Binaries
 
