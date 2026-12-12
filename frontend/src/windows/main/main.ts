@@ -1,123 +1,168 @@
 // Init imports
 import '@/theme.css';
 import './app.css';
-import './ts/roblox';
-import './ts/window';
 
 // Imports
 import { events, init, MessageBoxChoice, app as neuApp, window as neuWindow, os, filesystem } from '@neutralinojs/lib';
-import App from './App.svelte';
-import { loadTheme } from './components/theme-input/theme';
-import Roblox from './ts/roblox';
-import { RPCController } from './ts/tools/rpc';
-import { shell } from './ts/tools/shell';
-import { getMode, sleep } from './ts/utils';
-import { logDebugInfo } from './ts/utils/debug';
-import Logger, { initializeLogger } from '@/windows/main/ts/utils/logger';
-import { ensureDataDirs, initializeDataDirectory } from './ts/utils/paths';
-import { migrateFromSingleAccount } from './ts/roblox/accounts';
-import { focusWindow, setWindowVisibility } from './ts/window';
-import { extractBundledIcons } from './ts/utils/bundled-icons';
 
 const COMMAND_FILE = '/tmp/appleblox-bootstrap-command';
 let lastCommandTimestamp = 0;
 
-async function handleBootstrapCommand(command: string) {
-	const cmd = command.trim();
-	Logger.info(`Bootstrap command received: ${cmd}`);
-
+events.on('runtimeError', async (event) => {
+	const error = event.detail;
+	const message = error instanceof Error ? error.message : String(error);
+	console.error('Failed to initialize the native runtime:', error);
 	try {
-		switch (cmd) {
-			case 'hide':
-				await setWindowVisibility(false);
-				Logger.info('Window hidden via bootstrap command');
-				break;
-			case 'show':
-				await setWindowVisibility(true);
-				await focusWindow();
-				Logger.info('Window shown via bootstrap command');
-				break;
-			default:
-				Logger.warn(`Unknown bootstrap command: ${cmd}`);
-		}
-	} catch (error) {
-		Logger.error(`Error executing bootstrap command "${cmd}":`, error);
+		await os.showMessageBox('Startup Error', `Failed to initialize the native runtime: ${message}`);
+	} catch (dialogError) {
+		console.error('Failed to show the native runtime error dialog:', dialogError);
 	}
-}
-
-async function pollBootstrapCommands() {
 	try {
-		// Check if command file exists and read it
-		const stats = await filesystem.getStats(COMMAND_FILE);
-		const modTime = stats.modifiedAt;
-
-		// Only process if file was modified since last check
-		if (modTime > lastCommandTimestamp) {
-			lastCommandTimestamp = modTime;
-			const content = await filesystem.readFile(COMMAND_FILE);
-			const command = content.trim();
-
-			if (command) {
-				await handleBootstrapCommand(command);
-				// Clear the file after processing
-				await filesystem.writeFile(COMMAND_FILE, '');
-			}
-		}
-	} catch (error) {}
-
-	setTimeout(pollBootstrapCommands, 100);
-}
-
-// Initialize NeutralinoJS
-init();
-
-// Initialize data directory (must be done after init())
-initializeDataDirectory()
-	.then(() => ensureDataDirs())
-	.then(() => migrateFromSingleAccount())
-	.catch((err) => {
-		Logger.error('Failed to initialize data directory:', err);
-	});
-
-let isDeeplinkLaunch = false;
-let mainAppMounted = false;
-let isQuitting = false;
-
-async function quit() {
-	if (isQuitting) return;
-	isQuitting = true;
-
-	Logger.info('Exiting app');
-
-	try {
-		await RPCController.stop();
-	} catch (e) {
-		Logger.warn('Error stopping RPC controller:', e);
+		await neuApp.exit(1);
+	} catch (exitError) {
+		console.error('Failed to exit after a native runtime error:', exitError);
 	}
-
-	try {
-		await shell('pkill', ['-f', '_ablox'], { skipStderrCheck: true });
-	} catch (e) {
-		Logger.warn('Failed to pkill _ablox on quit:', e);
-	}
-
-	if (window.NL_ARGS.includes('--mode=browser')) {
-		// 	// Only write quit if main app was potentially loaded
-		try {
-			neuApp.writeProcessOutput('quit');
-		} catch (e) {
-			Logger.warn("Failed to write 'quit' to process output:", e);
-			await neuApp.exit(0);
-		}
-	}
-	if (getMode() === 'dev') {
-		await neuApp.exit(0);
-	} else {
-		shell(`osascript -e 'tell application id "ch.origaming.appleblox" to quit'`, [], { completeCommand: true });
-	}
-}
+});
 
 events.on('ready', async () => {
+	const modules = await Promise.all([
+		import('./App.svelte'),
+		import('./components/theme-input/theme'),
+		import('./ts/roblox'),
+		import('./ts/tools/rpc'),
+		import('./ts/tools/shell'),
+		import('./ts/utils'),
+		import('./ts/utils/debug'),
+		import('@/windows/main/ts/utils/logger'),
+		import('./ts/utils/paths'),
+		import('./ts/roblox/accounts'),
+		import('./ts/window'),
+		import('./ts/utils/bundled-icons'),
+	]).catch(async (error) => {
+		console.error('Failed to load AppleBlox:', error);
+		try {
+			const message = error instanceof Error ? error.message : String(error);
+			await os.showMessageBox('Startup Error', `AppleBlox could not start: ${message}`);
+		} catch (dialogError) {
+			console.error('Failed to show the startup error dialog:', dialogError);
+		}
+		try {
+			await neuApp.exit(1);
+		} catch (exitError) {
+			console.error('Failed to exit after a startup error:', exitError);
+		}
+		return null;
+	});
+
+	if (!modules) return;
+
+	const [
+		{ default: App },
+		{ loadTheme },
+		{ default: Roblox },
+		{ RPCController },
+		{ shell },
+		{ getMode, sleep },
+		{ logDebugInfo },
+		{ default: Logger, initializeLogger },
+		{ ensureDataDirs, initializeDataDirectory },
+		{ migrateFromSingleAccount },
+		{ focusWindow, setWindowVisibility },
+		{ extractBundledIcons },
+	] = modules;
+
+	let isDeeplinkLaunch = false;
+	let mainAppMounted = false;
+	let isQuitting = false;
+
+	async function handleBootstrapCommand(command: string) {
+		const cmd = command.trim();
+		Logger.info(`Bootstrap command received: ${cmd}`);
+
+		try {
+			switch (cmd) {
+				case 'hide':
+					await setWindowVisibility(false);
+					Logger.info('Window hidden via bootstrap command');
+					break;
+				case 'show':
+					await setWindowVisibility(true);
+					await focusWindow();
+					Logger.info('Window shown via bootstrap command');
+					break;
+				default:
+					Logger.warn(`Unknown bootstrap command: ${cmd}`);
+			}
+		} catch (error) {
+			Logger.error(`Error executing bootstrap command "${cmd}":`, error);
+		}
+	}
+
+	async function pollBootstrapCommands() {
+		try {
+			// Check if command file exists and read it
+			const stats = await filesystem.getStats(COMMAND_FILE);
+			const modTime = stats.modifiedAt;
+
+			// Only process if command file was modified since last check
+			if (modTime > lastCommandTimestamp) {
+				lastCommandTimestamp = modTime;
+				const content = await filesystem.readFile(COMMAND_FILE);
+				const command = content.trim();
+
+				if (command) {
+					await handleBootstrapCommand(command);
+					// Clear the file after processing
+					await filesystem.writeFile(COMMAND_FILE, '');
+				}
+			}
+		} catch {}
+
+		setTimeout(pollBootstrapCommands, 100);
+	}
+
+	async function quit() {
+		if (isQuitting) return;
+		isQuitting = true;
+
+		Logger.info('Exiting app');
+
+		try {
+			await RPCController.stop();
+		} catch (e) {
+			Logger.warn('Error stopping RPC controller:', e);
+		}
+
+		try {
+			await shell('pkill', ['-f', '_ablox'], { skipStderrCheck: true });
+		} catch (e) {
+			Logger.warn('Failed to pkill _ablox on quit:', e);
+		}
+
+		if (window.NL_ARGS.includes('--mode=browser')) {
+			// Only write quit if the main app was potentially loaded
+			try {
+				neuApp.writeProcessOutput('quit');
+			} catch (e) {
+				Logger.warn("Failed to write 'quit' to process output:", e);
+				await neuApp.exit(0);
+			}
+		}
+		if (getMode() === 'dev') {
+			await neuApp.exit(0);
+		} else {
+			shell(`osascript -e 'tell application id "ch.origaming.appleblox" to quit'`, [], { completeCommand: true });
+		}
+	}
+
+	// Initialize data directory (must be done after init())
+	initializeDataDirectory()
+		.then(() => ensureDataDirs())
+		.then(() => migrateFromSingleAccount())
+		.catch((err) => {
+			Logger.error('Failed to initialize data directory:', err);
+		});
+
 	// Initialize the logger as the first, non-blocking step.
 	setTimeout(initializeLogger, 0);
 
@@ -246,26 +291,29 @@ events.on('ready', async () => {
 	} catch (e) {
 		Logger.warn('Error logging debug info:', e);
 	}
-});
 
-events.on('windowClose', () => {
-	setTimeout(() => {
-		quit();
-	}, 0);
-});
-
-events.on('exitApp', () => {
-	setTimeout(() => {
-		quit();
-	}, 0);
-});
-
-if (window.NL_ARGS.includes('--mode=browser')) {
-	window.addEventListener('beforeunload', () => {
-		if (mainAppMounted && !isQuitting) {
-			setTimeout(() => {
-				quit();
-			}, 0);
-		}
+	events.on('windowClose', () => {
+		setTimeout(() => {
+			quit();
+		}, 0);
 	});
-}
+
+	events.on('exitApp', () => {
+		setTimeout(() => {
+			quit();
+		}, 0);
+	});
+
+	if (window.NL_ARGS.includes('--mode=browser')) {
+		window.addEventListener('beforeunload', () => {
+			if (mainAppMounted && !isQuitting) {
+				setTimeout(() => {
+					quit();
+				}, 0);
+			}
+		});
+	}
+});
+
+// Initialize NeutralinoJS
+init();

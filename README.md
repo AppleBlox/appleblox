@@ -1,71 +1,171 @@
-# AppleBlox
-
 <div align="center">
-<img src=".github/assets/logo.png" style="width:30%;">
+  <img src=".github/assets/logo.png" alt="AppleBlox logo" width="190">
+
+  # AppleBlox
+
+  ### Your Roblox setup. Your way.
+
+  A macOS launcher for customizing and managing Roblox — now being rebuilt with Rust.
+
+  [![Build status](https://img.shields.io/github/actions/workflow/status/vuminhnhat880-code/appleblox/build.yml?branch=rust-migration&style=for-the-badge&color=F43F5E)](https://github.com/vuminhnhat880-code/appleblox/actions)
+  [![License](https://img.shields.io/github/license/vuminhnhat880-code/appleblox?style=for-the-badge&color=7C3AED)](LICENSE)
+  [![macOS](https://img.shields.io/badge/platform-macOS-111827?style=for-the-badge&logo=apple)](https://www.apple.com/macos/)
+  [![Rust + iced](https://img.shields.io/badge/rewrite-Rust%20%2B%20iced-DEA584?style=for-the-badge&logo=rust)](./src-rust/)
+
+  <p>
+    <a href="https://github.com/vuminhnhat880-code/appleblox"><strong>This fork</strong></a>
+    ·
+    <a href="https://github.com/AppleBlox/appleblox/releases/latest"><strong>Upstream downloads</strong></a>
+    ·
+    <a href="https://docs.appleblox.com"><strong>Documentation</strong></a>
+    ·
+    <a href="https://discord.gg/MWHgn8VNZT"><strong>Discord</strong></a>
+  </p>
 </div>
 
 ---
 
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/AppleBlox/appleblox/build.yml?color=%23F43F5E)
-![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/AppleBlox/appleblox/total?color=%23F43F5E)
-![GitHub License](https://img.shields.io/github/license/AppleBlox/appleblox?color=%23F43F5E)
-![GitHub package.json version](https://img.shields.io/github/package-json/v/AppleBlox/appleblox?color=%23F43F5E)
-![Static Badge](https://img.shields.io/badge/built_with_apples-%23F43F5E)
-[![Discord](https://img.shields.io/discord/1263512148450082837?logo=discord&logoColor=white&label=discord&color=4d3dff)](https://discord.gg/MWHgn8VNZT)
+> [!IMPORTANT]
+> **The full Rust rewrite is in progress.** The iced app is an experimental preview with navigation and basic FastFlag name validation—not feature parity. The existing Svelte/NeutralinoJS launcher remains the feature-complete option while the rewrite continues.
 
-AppleBlox is a Roblox launcher for **MacOS**, inspired by [Bloxstrap](https://github.com/pizzaboxer/bloxstrap). It includes features such as DiscordRPC and Fast-flags, with ongoing development for additional functionality.
+## The project
 
-The latest version is available on the [Releases](https://github.com/AppleBlox/appleblox/releases/latest) page. For more recent (development) builds, see the [nightly releases](https://nightly.link/AppleBlox/appleblox/workflows/build/dev?preview).
+AppleBlox is a macOS Roblox launcher inspired by [Bloxstrap](https://github.com/pizzaboxer/bloxstrap). The original launcher brings customization, launch tools, and quality-of-life features together in one app. This fork is progressively rebuilding that experience as a native Rust application.
 
-## Features
+### The original launcher
 
-AppleBlox supports many useful features, notably the ability to change the Roblox font and icon color along with other assets, go past your screen's refresh rate cap, show what you're playing on Discord, choose which region you want to prioritize joining, and many more features, all documented on the [official documentation](https://docs.appleblox.com).
+| Customize | Launch | Connect |
+| --- | --- | --- |
+| FastFlags and presets | Roblox launch workflows | Discord Rich Presence |
+| Supported client mods and assets | Multiple Roblox instances | Recent game and server activity |
+| Fonts and client appearance | Restore backed-up resources | Region selection via RoValra |
+
+Availability can depend on the Roblox client version and the integration. See the [AppleBlox documentation](https://docs.appleblox.com) for guides and feature details.
+
+### Rewrite status
+
+| Area | Status |
+| --- | --- |
+| Native iced window and page navigation | Available in the preview |
+| FastFlag allowlist/name validation | Available in the preview |
+| Roblox launch and account flows | Not ported |
+| FastFlag profiles, presets, and client settings writes | Not ported |
+| Mods, integrations, and settings persistence | Not ported |
+| App packaging and update workflow | In progress |
+
+The earlier Tauri migration added Rust-backed desktop APIs but kept the Svelte interface. The iced application in [`src-rust/`](src-rust/) is the actual all-Rust UI rewrite.
+
+## Try the Rust preview
+
+### Build a macOS app
+
+From the repository root, run:
+
+```sh
+sh scripts/build/build-rust-app.sh
+```
+
+The script builds for the Mac architecture you are using and creates:
+
+```text
+dist/AppleBlox-Rust-Preview-<architecture>.app
+dist/AppleBlox-Rust-Preview-macos-<architecture>.zip
+```
+
+The preview is ad-hoc signed for local testing, not notarized by Apple. If macOS blocks an app downloaded from GitHub, use Finder's **Control-click → Open** flow to approve it.
+
+### Run from source
+
+```sh
+cargo run --manifest-path src-rust/Cargo.toml
+```
+
+To build only the Rust executable:
+
+```sh
+cargo build --release --manifest-path src-rust/Cargo.toml
+```
 
 ## Development
 
-Setting up the AppleBlox development environment:
+### Requirements
 
-1. Clone the repository
-2. Execute `bun install`
+- macOS
+- [Rust stable](https://www.rust-lang.org/tools/install) and Cargo (Rust 1.80 or newer for `src-rust/`)
+- [Bun](https://bun.sh/) for the existing launcher
+- Xcode Command Line Tools
 
-Development commands:
+### Get the source
 
-- `bun run --bun dev`: Start the development environment
-- `bun run --bun build`: Package the application
-- `bun run --bun release`: Build and create a PKG installer
+```sh
+git clone https://github.com/vuminhnhat880-code/appleblox.git
+cd appleblox
+git switch rust-migration
+```
 
-AppleBlox is built using [Svelte](https://svelte.dev) for the frontend and [NeutralinoJS](https://neutralino.js.org) for the backend. NeutralinoJS is a lightweight C++ alternative to Electron or NW.JS, suitable for single-platform applications. More information is available at [neutralino.js.org/docs](https://neutralino.js.org/docs).
+### Run each app
 
-## Pre-compiled Binaries
+```sh
+cargo run --manifest-path src-rust/Cargo.toml  # Rust + iced preview
+bun install
+bun run dev                                    # Existing NeutralinoJS launcher
+bun run tauri:dev                              # Experimental Tauri/Svelte migration
+```
 
-The build script utilizes pre-compiled binaries for `alerter` and `discord-rpc-cli` to simplify the build process:
+### Test
 
-- `alerter`: Sourced from [vjeantet/alerter](https://github.com/vjeantet/alerter) releases
-- `discord-rpc-cli`: Built from [AppleBlox/Discord-RPC-cli](https://github.com/AppleBlox/Discord-RPC-cli)
+```sh
+cargo fmt --manifest-path src-rust/Cargo.toml -- --check
+cargo test --manifest-path src-rust/Cargo.toml
+cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+cargo test --manifest-path src-tauri/Cargo.toml
+bun test
+```
 
-## Privacy Policy
+### Existing launcher builds
 
-AppleBlox does not collect, store, or transmit any personal data. The only information sent to external non-Roblox servers are statistics about the Roblox game servers you join (uptime, region, ...), when you use the "Region selection" feature. AppleBlox uses the [RoValra[(https://www.rovalra.com/) API and needs to transmit this data to make sure the API stays up-to-date. No personal data is ever collected.
+These commands build the current NeutralinoJS application, not the iced rewrite:
+
+```sh
+bun run build
+bun run release
+```
+
+The legacy scripts also support `build:arm64`, `build:x64`, and `build:universal`.
+
+## Repository map
+
+```text
+src-rust/          New all-Rust iced application
+src-tauri/         Transitional Rust/Tauri backend
+frontend/          Existing Svelte launcher and bootstrapper
+scripts/build/     Existing packaging tools and Rust preview bundler
+```
+
+## Privacy
+
+AppleBlox does not collect personal data. When Region Selection is used, server metadata needed for region lookups is sent to the [RoValra service](https://www.rovalra.com/). No personal data is required for that lookup.
+
+## Screenshots
+
+These show the **existing Svelte launcher**, not the unfinished iced preview.
+
+<div align="center">
+  <img src=".github/assets/src1.png" alt="AppleBlox launcher screenshot 1" width="48%">
+  <img src=".github/assets/src2.png" alt="AppleBlox launcher screenshot 2" width="48%">
+  <img src=".github/assets/src3.png" alt="AppleBlox launcher screenshot 3" width="48%">
+  <img src=".github/assets/src4.png" alt="AppleBlox launcher screenshot 4" width="48%">
+</div>
 
 ## Contributing
 
-Contributions are welcome. Please feel free to submit issues, pull requests, or discuss ideas. For further discussion, contact `contact@origaming.ch` or reach out on Discord `@Origaming`.
-
-## Gallery
-
-<div float="left">
-    <img src=".github/assets/src1.png" style="width:45%;">
-    <img src=".github/assets/src2.png" style="width:45%;">
-    <img src=".github/assets/src3.png" style="width:45%;">
-    <img src=".github/assets/src4.png" style="width:45%;">
-    <img src=".github/assets/src7.png" style="width:45%;">
-    <img src=".github/assets/src5.png" style="width:45%;">
-    <img src=".github/assets/src6.png" style="width:35%;">
-</div>
+Bug reports, fixes, and thoughtful feature ideas are welcome. For larger changes, open an issue before starting so the approach can be discussed. You can also join the [AppleBlox Discord](https://discord.gg/MWHgn8VNZT).
 
 ## Credits
 
-- Logo: @typeofnull
-- Inspiration: @pizzaboxer's Bloxstrap
-- Icons: lucide-svelte & icons8
-- Objective-C sidecar: Generated with assistance from ClaudeAI and ChatGPT. Contributors are sought to replace this code.
+- Inspired by [Bloxstrap](https://github.com/pizzaboxer/bloxstrap)
+- Icons by [Lucide](https://lucide.dev/) and Icons8
+- Logo by @typeofnull
+- Thanks to the AppleBlox contributors and community
+
+AppleBlox is licensed under [GPL-3.0-only](LICENSE).

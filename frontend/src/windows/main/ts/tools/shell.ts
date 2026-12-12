@@ -1,5 +1,6 @@
 // Safe shell executer & spawn children
-import { events, os } from '@neutralinojs/lib';
+import { events } from '@neutralinojs/lib';
+import { executeCommand, spawnNativeProcess, updateNativeProcess } from '@/compat/neutralino';
 import Logger from '@/windows/main/ts/utils/logger';
 
 /**
@@ -140,9 +141,14 @@ export async function shell(
 
 	// Original implementation without secrets
 	const fullCommand = options.completeCommand ? command : buildCommand(command, args);
+	const executable = options.completeCommand ? '/bin/sh' : command;
+	const executableArgs = options.completeCommand ? ['-c', command] : args.map(String);
 
 	const executePromise = new Promise<ExecutionResult>((resolve, reject) => {
-		os.execCommand(fullCommand, { background: options.background === true, cwd: options.cwd })
+		executeCommand(executable, executableArgs, {
+			background: options.background === true,
+			cwd: options.cwd,
+		})
 			.then((result) => {
 				const executionResult: ExecutionResult = {
 					stdOut: result.stdOut,
@@ -286,11 +292,11 @@ class SpawnedProcess implements SpawnEventEmitter {
 	}
 
 	async writeStdin(data: string): Promise<void> {
-		await os.updateSpawnedProcess(this.processId, 'stdIn', data);
+		await updateNativeProcess(this.processId, 'stdIn', data);
 	}
 
 	async endStdin(): Promise<void> {
-		await os.updateSpawnedProcess(this.processId, 'stdInEnd');
+		await updateNativeProcess(this.processId, 'stdInEnd');
 	}
 
 	async kill(force = false): Promise<void> {
@@ -300,18 +306,28 @@ class SpawnedProcess implements SpawnEventEmitter {
 
 // Map to store all active spawned processes
 const spawnedProcesses = new Map<number, SpawnedProcess>();
+const pendingProcessEvents = new Map<number, { action: string; data: string }[]>();
+
+function handleSpawnedProcessEvent(id: number, action: string, data: string): void {
+	const process = spawnedProcesses.get(id);
+	if (!process) {
+		const pending = pendingProcessEvents.get(id) ?? [];
+		pending.push({ action, data });
+		pendingProcessEvents.set(id, pending);
+		return;
+	}
+
+	if (action === 'exit') {
+		process.emit('exit', Number.parseInt(data, 10));
+	} else if (action === 'stdOut' || action === 'stdErr') {
+		process.emit(action, data);
+	}
+}
 
 // Global event handler for all spawned processes
-events.on('spawnedProcess', (evt: any) => {
+events.on('spawnedProcess', (evt: CustomEvent<{ id: number; action: string; data: string }>) => {
 	const { id, action, data } = evt.detail;
-	const process = spawnedProcesses.get(id);
-	if (process) {
-		if (action === 'exit') {
-			process.emit(action, parseInt(data, 10));
-		} else {
-			process.emit(action as 'stdOut' | 'stdErr', data);
-		}
-	}
+	handleSpawnedProcessEvent(id, action, data);
 });
 
 /**
@@ -327,24 +343,38 @@ export async function spawn(
 	args: (string | number)[] = [],
 	options: SpawnOptions = {}
 ): Promise<SpawnEventEmitter> {
-	let fullCommand: string;
+	let executable: string;
+	let executableArgs: string[];
 	let secretsToWrite: string[] | null = null;
 
 	// If secrets are provided, build command with read -s statements
 	if (options.secrets && Object.keys(options.secrets).length > 0) {
 		const baseCommand = options.completeCommand ? command : buildCommand(command, args);
-		fullCommand = buildCommandWithSecrets(baseCommand, options.secrets);
+		const commandWithSecrets = buildCommandWithSecrets(baseCommand, options.secrets);
+		executable = '/bin/sh';
+		executableArgs = ['-c', commandWithSecrets];
 		secretsToWrite = Object.values(options.secrets);
 	} else {
-		fullCommand = options.completeCommand ? command : buildCommand(command, args);
+		executable = options.completeCommand ? '/bin/sh' : command;
+		executableArgs = options.completeCommand ? ['-c', command] : args.map(String);
 	}
 
 	let timeoutId: NodeJS.Timeout | null = null;
 
 	try {
-		const process = await os.spawnProcess(fullCommand, { cwd: options.cwd, envs: options.envs });
+		const process = await spawnNativeProcess(executable, executableArgs, {
+			cwd: options.cwd,
+			envs: options.envs,
+		});
 		const spawnedProcess = new SpawnedProcess(process.pid, process.id);
 		spawnedProcesses.set(process.id, spawnedProcess);
+		const pendingEvents = pendingProcessEvents.get(process.id);
+		if (pendingEvents) {
+			pendingProcessEvents.delete(process.id);
+			for (const event of pendingEvents) {
+				handleSpawnedProcessEvent(process.id, event.action, event.data);
+			}
+		}
 
 		const handleExit = () => {
 			if (timeoutId) clearTimeout(timeoutId);
@@ -355,7 +385,7 @@ export async function spawn(
 
 		if (options.timeoutMs) {
 			timeoutId = setTimeout(async () => {
-				await os.updateSpawnedProcess(process.id, 'terminate');
+				await updateNativeProcess(process.id, 'terminate');
 				spawnedProcesses.delete(process.id);
 				throw new Error(`Process execution timed out after ${options.timeoutMs}ms`);
 			}, options.timeoutMs);
