@@ -71,8 +71,8 @@ export const events = {
 		}
 		if (!handlers.has(handler)) {
 			const subscription = listen(name, (event) => {
-					handler(new CustomEvent(name, { detail: event.payload }));
-				});
+				handler(new CustomEvent(name, { detail: event.payload }));
+			});
 			void subscription.catch((error) => console.error(`Failed to subscribe to "${name}":`, error));
 			handlers.set(handler, subscription);
 		}
@@ -156,10 +156,7 @@ export const filesystem = {
 };
 
 export const os = {
-	async execCommand(
-		command: string,
-		options: { args?: (string | number)[]; background?: boolean; cwd?: string } = {}
-	) {
+	async execCommand(command: string, options: { args?: (string | number)[]; background?: boolean; cwd?: string } = {}) {
 		return executeCommand(command, options.args, options);
 	},
 	async spawnProcess(
@@ -186,11 +183,14 @@ export const os = {
 	async version() {
 		return invoke<string>('get_os_version');
 	},
-	async showOpenDialog(title: string, options: {
-		defaultPath?: string;
-		filters?: { name: string; extensions: string[] }[];
-		multiSelections?: boolean;
-	} = {}) {
+	async showOpenDialog(
+		title: string,
+		options: {
+			defaultPath?: string;
+			filters?: { name: string; extensions: string[] }[];
+			multiSelections?: boolean;
+		} = {}
+	) {
 		const selected = await openDialog({
 			title,
 			defaultPath: options.defaultPath,
@@ -353,5 +353,6 @@ export function init() {
 		})
 		.catch((error) => {
 			console.error('Failed to initialize the native runtime:', error);
+			dispatchLocalEvent('runtimeError', error);
 		});
 }

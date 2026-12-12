@@ -1,11 +1,16 @@
 <div align="center">
-  <img src=".github/assets/logo.png" alt="AppleBlox" width="220">
+  <img src=".github/assets/logo.png" alt="AppleBlox logo" width="190">
 
   # AppleBlox
 
   ### Your Roblox setup. Your way.
 
-  A macOS launcher for customizing and managing Roblox. This fork is migrating the desktop backend from NeutralinoJS to Rust and Tauri 2.
+  A macOS launcher for customizing and managing Roblox — now being rebuilt with Rust.
+
+  [![Build status](https://img.shields.io/github/actions/workflow/status/vuminhnhat880-code/appleblox/build.yml?branch=rust-migration&style=for-the-badge&color=F43F5E)](https://github.com/vuminhnhat880-code/appleblox/actions)
+  [![License](https://img.shields.io/github/license/vuminhnhat880-code/appleblox?style=for-the-badge&color=7C3AED)](LICENSE)
+  [![macOS](https://img.shields.io/badge/platform-macOS-111827?style=for-the-badge&logo=apple)](https://www.apple.com/macos/)
+  [![Rust + iced](https://img.shields.io/badge/rewrite-Rust%20%2B%20iced-DEA584?style=for-the-badge&logo=rust)](./src-rust/)
 
   <p>
     <a href="https://github.com/vuminhnhat880-code/appleblox"><strong>This fork</strong></a>
@@ -16,73 +21,78 @@
     ·
     <a href="https://discord.gg/MWHgn8VNZT"><strong>Discord</strong></a>
   </p>
-
-  [![Build status](https://img.shields.io/github/actions/workflow/status/vuminhnhat880-code/appleblox/build.yml?branch=rust-migration&color=%23F43F5E)](https://github.com/vuminhnhat880-code/appleblox/actions)
-  [![License](https://img.shields.io/github/license/vuminhnhat880-code/appleblox?color=%23F43F5E)](LICENSE)
-  [![Discord](https://img.shields.io/discord/1263512148450082837?logo=discord&logoColor=white&label=Discord&color=4d3dff)](https://discord.gg/MWHgn8VNZT)
 </div>
 
 ---
 
-AppleBlox is a macOS Roblox launcher inspired by [Bloxstrap](https://github.com/pizzaboxer/bloxstrap). It brings client customization, launch tools, and quality-of-life features into one app.
+> [!IMPORTANT]
+> **The full Rust rewrite is in progress.** The iced app is an experimental preview with navigation and basic FastFlag name validation—not feature parity. The existing Svelte/NeutralinoJS launcher remains the feature-complete option while the rewrite continues.
 
-> **Migration status: in progress.** This fork is an experimental Rust/Tauri port, not yet a complete replacement for the existing NeutralinoJS launcher. The Svelte frontend is shared, but some features still depend on Neutralino APIs and macOS sidecars. Do not expect full feature parity from the Tauri app yet.
+## The project
 
-## What AppleBlox does
+AppleBlox is a macOS Roblox launcher inspired by [Bloxstrap](https://github.com/pizzaboxer/bloxstrap). The original launcher brings customization, launch tools, and quality-of-life features together in one app. This fork is progressively rebuilding that experience as a native Rust application.
+
+### The original launcher
 
 | Customize | Launch | Connect |
 | --- | --- | --- |
-| Manage Roblox FastFlags and presets | Launch Roblox through AppleBlox | Show supported game activity in Discord |
-| Install and manage client mods | Run multiple Roblox instances | Track recent game and server activity |
-| Customize supported fonts and client assets | Restore original files from backups | Prioritize supported server regions |
+| FastFlags and presets | Roblox launch workflows | Discord Rich Presence |
+| Supported client mods and assets | Multiple Roblox instances | Recent game and server activity |
+| Fonts and client appearance | Restore backed-up resources | Region selection via RoValra |
 
-Availability can depend on the Roblox client version and the integration involved. See the [AppleBlox documentation](https://docs.appleblox.com) for user guides and feature details.
+Availability can depend on the Roblox client version and the integration. See the [AppleBlox documentation](https://docs.appleblox.com) for guides and feature details.
 
-### Features
+### Rewrite status
 
-- **FastFlags:** manage Roblox client configuration and presets.
-- **Mods:** install file-based replacements for supported Roblox resources. AppleBlox backs up original files to support restoration.
-- **Client appearance:** customize supported assets, fonts, and icon colors.
-- **Multi-instance:** launch and manage more than one Roblox client.
-- **Discord Rich Presence:** show supported Roblox activity on Discord.
-- **Game history and activity:** review supported recent game and server information.
-- **Region selection:** prioritize supported server regions when joining. This uses the RoValra service and sends the server metadata required to look up region information.
+| Area | Status |
+| --- | --- |
+| Native iced window and page navigation | Available in the preview |
+| FastFlag allowlist/name validation | Available in the preview |
+| Roblox launch and account flows | Not ported |
+| FastFlag profiles, presets, and client settings writes | Not ported |
+| Mods, integrations, and settings persistence | Not ported |
+| App packaging and update workflow | In progress |
 
-## About this fork
+The earlier Tauri migration added Rust-backed desktop APIs but kept the Svelte interface. The iced application in [`src-rust/`](src-rust/) is the actual all-Rust UI rewrite.
 
-The `rust-migration` branch ports desktop functionality to **Rust + Tauri 2** while keeping the existing **Svelte + Vite** interface. A transitional compatibility layer lets existing frontend modules call native Rust commands while the migration proceeds.
+## Try the Rust preview
 
-### Changes in this fork
+### Build a macOS app
 
-- **Tauri desktop shell:** adds a Rust application shell and Tauri configuration alongside the existing NeutralinoJS app.
-- **Native process bridge:** runs commands with executable arguments kept separate, supports managed process start/update/termination, and forwards process output and exit events to the frontend.
-- **Rust filesystem APIs:** adds text and binary file operations, ranged reads, directory enumeration, copying, removal, file metadata, and filesystem watchers.
-- **Platform APIs:** exposes operating-system details, environment values, common system paths, and app metadata through Rust commands.
-- **Tauri integrations:** connects native dialogs, clipboard access, and notifications to the Svelte frontend.
-- **Local asset mounts:** serves explicitly mounted preview/bootstrapper files over a loopback-only HTTP server, with path traversal checks and restricted CORS origins.
-- **Compatibility updates:** routes existing Neutralino-style frontend calls through the Tauri bridge and updates command execution to pass arguments without shell parsing where possible.
+From the repository root, run:
 
-These are migration changes, not a claim that every AppleBlox feature has been ported. The existing Roblox UI and integrations are still shared with the legacy launcher.
+```sh
+sh scripts/build/build-rust-app.sh
+```
 
-### Not migrated yet
+The script builds for the Mac architecture you are using and creates:
 
-- Tauri deep-link and URL protocol handling for Roblox launches.
-- The bootstrapper and multi-window workflow.
-- Process input/output IPC used by some integrations.
-- Porting updater orchestration and replacing legacy Objective-C, Swift and shell sidecars.
-- Removing the remaining NeutralinoJS APIs and dependencies after equivalent behavior is implemented and tested.
+```text
+dist/AppleBlox-Rust-Preview-<architecture>.app
+dist/AppleBlox-Rust-Preview-macos-<architecture>.zip
+```
 
-The current stable AppleBlox release is available from the [upstream project](https://github.com/AppleBlox/appleblox/releases). Builds from this fork are experimental.
+The preview is ad-hoc signed for local testing, not notarized by Apple. If macOS blocks an app downloaded from GitHub, use Finder's **Control-click → Open** flow to approve it.
+
+### Run from source
+
+```sh
+cargo run --manifest-path src-rust/Cargo.toml
+```
+
+To build only the Rust executable:
+
+```sh
+cargo build --release --manifest-path src-rust/Cargo.toml
+```
 
 ## Development
-
-AppleBlox targets macOS. The interface uses Svelte and Vite; the migration backend uses Tauri 2 and Rust.
 
 ### Requirements
 
 - macOS
-- [Bun](https://bun.sh/)
-- [Rust stable](https://www.rust-lang.org/tools/install) and Cargo (the Rust crate declares a minimum Rust version of 1.77)
+- [Rust stable](https://www.rust-lang.org/tools/install) and Cargo (Rust 1.80 or newer for `src-rust/`)
+- [Bun](https://bun.sh/) for the existing launcher
 - Xcode Command Line Tools
 
 ### Get the source
@@ -91,78 +101,65 @@ AppleBlox targets macOS. The interface uses Svelte and Vite; the migration backe
 git clone https://github.com/vuminhnhat880-code/appleblox.git
 cd appleblox
 git switch rust-migration
+```
+
+### Run each app
+
+```sh
+cargo run --manifest-path src-rust/Cargo.toml  # Rust + iced preview
 bun install
-```
-
-### Run the applications
-
-```sh
-bun run dev             # Existing NeutralinoJS development workflow
-bun run tauri:dev       # Experimental Tauri app with Vite
-bun run vite:dev        # Vite frontend only
-```
-
-The Tauri dev command starts the Vite development server and launches the Tauri shell. Some launcher flows still rely on Neutralino-era behavior, so the existing `bun run dev` workflow remains available during the migration.
-
-### Build
-
-```sh
-bun run vite:build      # Build the frontend
-bun run tauri:build     # Build the experimental Tauri desktop app
-bun run build           # Build the existing Neutralino packages
-bun run release         # Build the existing packages and installers
-```
-
-The legacy build scripts support architecture-specific builds:
-
-```sh
-bun run build:arm64
-bun run build:x64
-bun run build:universal
+bun run dev                                    # Existing NeutralinoJS launcher
+bun run tauri:dev                              # Experimental Tauri/Svelte migration
 ```
 
 ### Test
 
 ```sh
+cargo fmt --manifest-path src-rust/Cargo.toml -- --check
+cargo test --manifest-path src-rust/Cargo.toml
+cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+cargo test --manifest-path src-tauri/Cargo.toml
 bun test
 ```
 
-Rust backend checks can be run from the repository root:
+### Existing launcher builds
+
+These commands build the current NeutralinoJS application, not the iced rewrite:
 
 ```sh
-cargo fmt --manifest-path src-tauri/Cargo.toml --check
-cargo check --manifest-path src-tauri/Cargo.toml
-cargo test --manifest-path src-tauri/Cargo.toml
+bun run build
+bun run release
 ```
 
-Frontend tests use isolated data directories and mock Neutralino APIs where appropriate. Rust tests cover native command execution, filesystem behavior and the local asset server.
+The legacy scripts also support `build:arm64`, `build:x64`, and `build:universal`.
 
-## Project layout
+## Repository map
 
 ```text
-frontend/
-  src/
-    compat/                 Transitional Neutralino-compatible API backed by Tauri
-    windows/main/            Main Svelte application and Roblox integrations
-    windows/bootstrapper/    Existing bootstrapper interface
-src-tauri/
-  src/                       Rust commands and local asset server
-  capabilities/              Tauri permissions
-scripts/
-  build/                     Existing build and packaging orchestration
-  build/sidecar/             Legacy macOS Objective-C, Swift and shell utilities
+src-rust/          New all-Rust iced application
+src-tauri/         Transitional Rust/Tauri backend
+frontend/          Existing Svelte launcher and bootstrapper
+scripts/build/     Existing packaging tools and Rust preview bundler
 ```
 
-```text
-Svelte interface
-   ├── Existing launcher ── NeutralinoJS + macOS sidecars
-   └── Migration target ─── Tauri 2 + Rust commands
-                            (feature parity in progress)
-```
+## Privacy
+
+AppleBlox does not collect personal data. When Region Selection is used, server metadata needed for region lookups is sent to the [RoValra service](https://www.rovalra.com/). No personal data is required for that lookup.
+
+## Screenshots
+
+These show the **existing Svelte launcher**, not the unfinished iced preview.
+
+<div align="center">
+  <img src=".github/assets/src1.png" alt="AppleBlox launcher screenshot 1" width="48%">
+  <img src=".github/assets/src2.png" alt="AppleBlox launcher screenshot 2" width="48%">
+  <img src=".github/assets/src3.png" alt="AppleBlox launcher screenshot 3" width="48%">
+  <img src=".github/assets/src4.png" alt="AppleBlox launcher screenshot 4" width="48%">
+</div>
 
 ## Contributing
 
-Bug reports, fixes and thoughtful feature ideas are welcome. For larger changes, open an issue before starting so the approach can be discussed. You can also ask questions in the [AppleBlox Discord](https://discord.gg/MWHgn8VNZT).
+Bug reports, fixes, and thoughtful feature ideas are welcome. For larger changes, open an issue before starting so the approach can be discussed. You can also join the [AppleBlox Discord](https://discord.gg/MWHgn8VNZT).
 
 ## Credits
 

@@ -4,6 +4,7 @@
 .tmp
 .tmpbuild
 /src-tauri/target/
+/src-rust/target/
 /src-tauri/gen/schemas/
 window_state_config.json
 .storage/
